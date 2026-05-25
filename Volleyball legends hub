@@ -1,0 +1,99 @@
+--[[
+    🏐 VOLLEYBALL LEGENDS PREMIUM HUB LOADER 🏐
+    Compatible with iPad, PC, and all major Roblox executors.
+    
+    ═══════════════════════════════════════════════════════
+    PC Toggle Key: Right Shift
+    iPad Toggle: Floating 🏐 Drag Button (Auto-appears!)
+    ═══════════════════════════════════════════════════════
+    
+    Keys:
+      - Player Key : ()-()
+      - Admin Key  : ($VGuIoplJkm!)
+ 
+    Discord: https://discord.gg/CG2URKdTH
+    ═══════════════════════════════════════════════════════
+--]]
+
+-- [1] PRE-FLIGHT SAFETY CHECKS
+-- Prevent double-loading if the script is already active
+if _G.VBL_HubLoaded then
+    warn("[V-Legends Loader] Hub is already loaded! Skipping re-execution.")
+    return
+end
+_G.VBL_HubLoaded = true
+
+-- [2] EXECUTION PRIORITY ORDER
+-- Priority 1: Local development file (for developers testing locally)
+-- Priority 2: Remote production build (for end users)
+-- Priority 3: Fallback mirror (if primary remote is down)
+
+local REMOTE_PRIMARY   = "https://pastebin.com/raw/PLACEHOLDER_PRIMARY"
+local REMOTE_FALLBACK  = "https://pastebin.com/raw/PLACEHOLDER_FALLBACK"
+local LOCAL_FILE_PATH  = "volleyball-legends-lua/PremiumHub.lua"
+
+local function log(msg)
+    print("[V-Legends Loader] " .. msg)
+end
+
+local function tryLoadLocal()
+    if not readfile or not isfile then return false end
+    if not isfile(LOCAL_FILE_PATH) then return false end
+    
+    log("Found local development copy. Executing...")
+    local content = readfile(LOCAL_FILE_PATH)
+    local fn, err = loadstring(content)
+    if fn then
+        fn()
+        return true
+    else
+        warn("[V-Legends Loader] Local file syntax error: " .. tostring(err))
+        return false
+    end
+end
+
+local function tryLoadRemote(url, label)
+    log("Fetching " .. label .. " build from server...")
+    local success, result = pcall(function()
+        return game:HttpGet(url, true)
+    end)
+    
+    if not success or not result or #result < 100 then
+        warn("[V-Legends Loader] " .. label .. " fetch failed: " .. tostring(result))
+        return false
+    end
+    
+    local fn, err = loadstring(result)
+    if fn then
+        log(label .. " build loaded successfully!")
+        fn()
+        return true
+    else
+        warn("[V-Legends Loader] " .. label .. " syntax error: " .. tostring(err))
+        return false
+    end
+end
+
+-- [3] EXECUTE LOADING CHAIN
+local loaded = false
+
+-- Try local first (development mode)
+loaded = tryLoadLocal()
+
+-- Try primary remote
+if not loaded then
+    loaded = tryLoadRemote(REMOTE_PRIMARY, "Primary")
+end
+
+-- Try fallback remote
+if not loaded then
+    loaded = tryLoadRemote(REMOTE_FALLBACK, "Fallback")
+end
+
+-- Final status
+if loaded then
+    log("🏐 Volleyball Legends Premium Hub loaded successfully!")
+else
+    warn("[V-Legends Loader] All loading methods failed. Please check your connection or executor.")
+    _G.VBL_HubLoaded = nil
+end
